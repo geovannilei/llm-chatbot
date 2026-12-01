@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<meta name="theme-color" content="#f6f7fb">
+	<title>Chat Assistant</title>
+	<style>
+		:root {
+			color-scheme: light;
+			font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+			color: #202233;
+			background: #f6f7fb;
+			font-synthesis: none;
+			text-rendering: optimizeLegibility;
+		}
+		* { box-sizing: border-box; }
+		body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+		.app { width: min(100%, 900px); height: min(780px, calc(100vh - 48px)); min-height: 500px; display: flex; flex-direction: column; overflow: hidden; background: #fff; border: 1px solid #e8e9f0; border-radius: 20px; box-shadow: 0 18px 60px #29304a12; }
+		header { display: flex; align-items: center; gap: 13px; padding: 20px 24px; border-bottom: 1px solid #ececf2; }
+		.brand-mark { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 14px; color: white; background: linear-gradient(135deg, #7165ed, #a18afa); font-size: 20px; }
+		h1 { margin: 0; font-size: 16px; font-weight: 700; }
+		.status { margin: 4px 0 0; color: #808397; font-size: 12px; }
+		.status::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: #55bf88; }
+		#messages { flex: 1; overflow-y: auto; padding: 28px clamp(18px, 6vw, 64px); scroll-behavior: smooth; }
+		.welcome { max-width: 520px; margin: 9vh auto 0; text-align: center; }
+		.welcome-icon { width: 54px; height: 54px; margin: 0 auto 18px; display: grid; place-items: center; border-radius: 18px; background: #f0edff; color: #7165ed; font-size: 25px; }
+		.welcome h2 { margin: 0 0 9px; font-size: 24px; letter-spacing: -.5px; }
+		.welcome p { margin: 0; color: #777b8d; line-height: 1.6; font-size: 14px; }
+		.message { display: flex; margin: 0 0 22px; gap: 11px; align-items: flex-start; }
+		.message.user { flex-direction: row-reverse; }
+		.avatar { flex: 0 0 30px; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 10px; background: #f0edff; color: #7165ed; font-size: 14px; }
+		.user .avatar { background: #e9edf5; color: #536078; }
+		.bubble { max-width: min(78%, 620px); padding: 12px 15px; border-radius: 4px 15px 15px 15px; background: #f5f5f9; font-size: 14px; line-height: 1.65; overflow-wrap: anywhere; white-space: pre-wrap; }
+		.user .bubble { border-radius: 15px 4px 15px 15px; background: #7165ed; color: #fff; }
+		.typing { color: #808397; font-size: 13px; }
+		.composer-wrap { padding: 15px clamp(18px, 6vw, 64px) 20px; border-top: 1px solid #ececf2; }
+		form { display: flex; align-items: flex-end; gap: 10px; padding: 8px; border: 1px solid #e2e3eb; border-radius: 16px; background: #fff; transition: border-color .2s, box-shadow .2s; }
+		form:focus-within { border-color: #9c92f2; box-shadow: 0 0 0 3px #7165ed18; }
+		textarea { flex: 1; max-height: 150px; min-height: 42px; resize: none; padding: 11px 9px; border: 0; outline: 0; color: inherit; background: transparent; font: inherit; font-size: 14px; line-height: 1.45; }
+		textarea::placeholder { color: #9a9cab; }
+		button { flex: 0 0 42px; width: 42px; height: 42px; display: grid; place-items: center; border: 0; border-radius: 12px; color: #fff; background: #7165ed; cursor: pointer; transition: background .2s, transform .2s; }
+		button:hover { background: #5e52d8; }
+		button:active { transform: scale(.96); }
+		button:disabled { opacity: .55; cursor: wait; }
+		button svg { width: 19px; height: 19px; }
+		.hint { margin: 10px 0 0; color: #a0a1ae; text-align: center; font-size: 11px; }
+		@media (max-width: 600px) { body { padding: 0; } .app { height: 100vh; min-height: 0; border: 0; border-radius: 0; } header { padding: 16px 18px; } #messages { padding: 22px 18px; } .welcome { margin-top: 12vh; } .composer-wrap { padding: 12px 14px max(14px, env(safe-area-inset-bottom)); } .bubble { max-width: 85%; } }
+	</style>
+</head>
+<body>
+	<main class="app" aria-label="Chat application">
+		<header>
+			<div class="brand-mark" aria-hidden="true">✦</div>
+			<div>
+				<h1>Chat Assistant</h1>
+				<p class="status">Ready to chat</p>
+			</div>
+		</header>
+		<section id="messages" aria-live="polite" aria-label="Chat messages">
+			<div class="welcome" id="welcome">
+				<div class="welcome-icon" aria-hidden="true">✦</div>
+				<h2>How can I help?</h2>
+				<p>Send a message to start a conversation. I’m here to answer questions and help you think things through.</p>
+			</div>
+		</section>
+		<div class="composer-wrap">
+			<form id="chat-form">
+				<textarea id="message-input" rows="1" placeholder="Type your message..." aria-label="Your message" required></textarea>
+				<button id="send-button" type="submit" aria-label="Send message" title="Send">
+					<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12 20 4l-5 16-3-7-8-1Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m12 13 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+				</button>
+			</form>
+			<p class="hint">Press Enter to send · Shift + Enter for a new line</p>
+		</div>
+	</main>
+	<script>
+		const form = document.getElementById('chat-form');
+		const input = document.getElementById('message-input');
+		const messages = document.getElementById('messages');
+		const sendButton = document.getElementById('send-button');
+
+		function addMessage(text, role) {
+			document.getElementById('welcome')?.remove();
+			const row = document.createElement('div');
+			row.className = `message ${role}`;
+			const avatar = document.createElement('div');
+			avatar.className = 'avatar';
+			avatar.textContent = role === 'user' ? 'You' : '✦';
+			avatar.setAttribute('aria-hidden', 'true');
+			const bubble = document.createElement('div');
+			bubble.className = 'bubble';
+			bubble.textContent = text;
+			row.append(avatar, bubble);
+			messages.appendChild(row);
+			messages.scrollTop = messages.scrollHeight;
+			return row;
+		}
+
+		async function sendMessage(text) {
+			addMessage(text, 'user');
+			input.value = '';
+			input.style.height = 'auto';
+			sendButton.disabled = true;
+			const pending = addMessage('Thinking…', 'assistant');
+			pending.querySelector('.bubble').classList.add('typing');
+			try {
+				const response = await fetch('/chat', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ message: text })
+				});
+				if (!response.ok) throw new Error(`Request failed (${response.status})`);
+				const data = await response.json();
+				const reply = typeof data === 'string' ? data : (data.response ?? data.reply ?? data.message);
+				if (reply == null) throw new Error('The server returned no reply.');
+				pending.querySelector('.bubble').textContent = String(reply);
+				pending.querySelector('.bubble').classList.remove('typing');
+			} catch (error) {
+				pending.querySelector('.bubble').textContent = `Unable to get a response. ${error.message}`;
+				pending.querySelector('.bubble').classList.remove('typing');
+			} finally {
+				sendButton.disabled = false;
+				input.focus();
+				messages.scrollTop = messages.scrollHeight;
+			}
+		}
+
+		form.addEventListener('submit', event => {
+			event.preventDefault();
+			const text = input.value.trim();
+			if (text && !sendButton.disabled) sendMessage(text);
+		});
+		input.addEventListener('keydown', event => {
+			if (event.key === 'Enter' && !event.shiftKey) {
+				event.preventDefault();
+				form.requestSubmit();
+			}
+		});
+		input.addEventListener('input', () => {
+			input.style.height = 'auto';
+			input.style.height = `${Math.min(input.scrollHeight, 150)}px`;
+		});
+	</script>
+</body>
+</html>
